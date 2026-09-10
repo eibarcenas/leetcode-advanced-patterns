@@ -1,39 +1,87 @@
 """
 LeetCode: Contain Virus
-Difficulty: Hard
-Category: Matrix / Simulation
+Dificultad: Hard
+Patrón: Simulación por rondas + greedy + componentes conexas
 Link: https://leetcode.com/problems/contain-virus/
+Doc: docs/patrones/simulacion.md
 
-Approach:
-- Determine connected components of virus (1s).
-- For each component, calculate:
-  - 'Threat': Set of uninfected cells (0s) it will infect next.
-  - 'Walls needed': Perimeter shared with uninfected cells.
-- Greedy: Choose the component that threatens the MOST uninfected cells.
-- Build walls around it (add walls to result, turn component to -1 'contained').
-- Spread other components to their threatened cells.
-- Repeat until no threats.
+=== ENUNCIADO ===
+  Cuadrícula con 0 (sana) y 1 (infectada). Cada noche el virus se expande a
+  las celdas sanas adyacentes. Cada día se amuralla UNA región: la que amenaza
+  más celdas sanas. Devuelve el total de muros construidos hasta que ya no
+  haya expansión posible.
 
-Time Complexity: O(M*N * SimulationSteps)
-Space Complexity: O(M * N)
+=== CUÁNDO RECONOCERLO ===
+  - El enunciado describe un proceso por rondas. No hay que encontrar una idea
+    inteligente: hay que implementar el proceso sin desordenarse.
+  - Cada ronda necesita componentes conexas -> BFS o DFS.
+
+=== IDEA ===
+  Tres fases por ronda, estrictamente separadas:
+
+    1. ESCANEAR   encontrar todas las regiones y, para cada una:
+                    - sus celdas
+                    - el conjunto de celdas sanas que amenaza
+                    - cuántos muros necesita (pares región-sana adyacentes)
+    2. DECIDIR    elegir la de mayor número de celdas AMENAZADAS
+    3. APLICAR    sumar sus muros, marcarla como contenida,
+                  y expandir todas las demás
+
+  Terminar cuando no quede ninguna región que amenace algo.
+
+=== TRAZA ===
+    isInfected = 1 1 1 0 0 0 0 0 0
+                 1 0 1 0 1 1 1 1 1
+                 1 1 1 0 0 0 0 0 0
+
+    día 1
+      región A: el anillo de la izquierda
+                amenaza (1,1) por dentro y (0,3),(1,3),(2,3) por fuera
+                -> 4 amenazadas, 7 muros
+                   (el hueco (1,1) toca 4 celdas de virus: 4 muros para
+                    una sola celda amenazada)
+      región B: la franja de la derecha
+                amenaza (1,3) y las filas 0 y 2 de las columnas 4..8
+                -> 11 amenazadas, 11 muros
+
+      B amenaza más  ->  se amuralla B, +11 muros
+      A se expande a sus 4 celdas amenazadas
+
+    día 2
+      solo queda A, ya expandida hasta la columna 3
+      amenaza (0,4) y (2,4)   -> 2 amenazadas, 2 muros
+      se amuralla             -> +2 muros
+
+    total: 11 + 2 = 13
+
+  Diferencia entre "celdas amenazadas" y "muros":
+
+      1 0        una celda de virus con dos vecinas sanas distintas
+      0 .        -> 2 amenazadas, 2 muros
+
+      1 1        dos celdas de virus tocando la MISMA celda sana
+      0 .        -> 1 amenazada, 2 muros
+       ^
+       hacen falta dos muros para la misma celda
+
+  El criterio de elección usa AMENAZADAS; el conteo del resultado usa MUROS.
+
+=== COMPLEJIDAD ===
+  Tiempo:  O((m*n)^2) en el peor caso: cada ronda cuesta O(m*n) y hay
+           a lo más O(m*n) rondas
+  Espacio: O(m*n)
+
+=== TRAMPAS ===
+  - Mezclar medición y aplicación dentro de la misma ronda: una región se
+    expande sobre celdas que otra ya había reclamado y el conteo sale mal.
+  - Confundir amenazadas con muros. Son números distintos y ambos se usan.
+  - Marcar la región contenida con un valor que el escaneo siguiente vuelva a
+    tratar como virus activo.
+  - No parar cuando ninguna región amenaza nada: bucle infinito.
 """
 
 def containVirus(isInfected: list[list[int]]) -> int:
-    """
-    CONTAIN VIRUS (LeetCode)
-
-    Objetivo:
-      - Construir muros para detener la expansión del virus.
-      - Cada día:
-        1. Identificar regiones de virus conectadas.
-        2. Calcular a cuántas celdas sanas amenaza cada región (frontera).
-        3. Elegir la región que amenaza MÁS celdas sanas y ponerle muros (se vuelve "contenida").
-        4. Las otras regiones se expanden a sus celdas amenazadas.
-      - Retornar cantidad total de muros usados.
-
-    Estrategia:
-      - Simulación paso a paso con BFS/DFS para encontrar componentes y calcular fronteras.
-    """
+    """Simulación por rondas: medir, elegir, aplicar. Ver el encabezado del archivo."""
     m, n = len(isInfected), len(isInfected[0])
     walls_built = 0
     

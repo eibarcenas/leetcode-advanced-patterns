@@ -1,36 +1,61 @@
 """
 LeetCode: Move Pieces to Obtain a String
-Difficulty: Medium
-Category: Strings / Two Pointers
+Dificultad: Medium
+Patrón: Dos punteros
 Link: https://leetcode.com/problems/move-pieces-to-obtain-a-string/
+Doc: docs/patrones/dos-punteros.md
 
-Approach:
-- 'L' can only move left (idx decreases), 'R' can only move right (idx increases).
-- '_ ' are empty spaces.
-- Both strings must have same sequence of 'L' and 'R' ignoring '_'.
-- For each matching 'L', index in start >= index in target.
-- For each matching 'R', index in start <= index in target.
+=== ENUNCIADO ===
+  Dos cadenas de la misma longitud formadas por 'L', 'R' y '_'.
+  Una 'L' puede moverse a la izquierda si tiene un hueco; una 'R', a la derecha.
+  Devuelve si start se puede transformar en target.
 
-Time Complexity: O(N)
-Space Complexity: O(1)
+=== CUÁNDO RECONOCERLO ===
+  - Dos secuencias que hay que emparejar elemento a elemento, con relleno
+    que se ignora.
+  - Piezas que no pueden atravesarse: el orden relativo es invariante.
+
+=== IDEA ===
+  'L' y 'R' no pueden cruzarse, así que la secuencia de piezas ignorando los
+  huecos tiene que ser idéntica en ambas cadenas. Cumplido eso, basta comparar
+  la pieza k-ésima de una con la k-ésima de la otra y verificar la dirección.
+
+    'L' solo va a la izquierda  ->  se exige  i_start >= i_target
+    'R' solo va a la derecha    ->  se exige  i_start <= i_target
+
+=== TRAZA ===
+    start  = "_L__R__R_"
+    target = "L______RR"
+
+    start:   _ L _ _ R _ _ R _
+               ^i=1     ^i=4   ^i=7
+    target:  L _ _ _ _ _ _ R R
+             ^j=0             ^j=7 ^j=8
+
+    par 1:  L vs L   es 'L': 1 >= 0   ok
+    par 2:  R vs R   es 'R': 4 <= 7   ok
+    par 3:  R vs R   es 'R': 7 <= 8   ok
+    los dos punteros se agotan a la vez  ->  True
+
+  Por qué no se pueden cruzar:
+
+      R L        R empuja a la derecha, L a la izquierda.
+      -> <-      Ya están pegadas: bloqueo mutuo, "RL" nunca sera "LR".
+
+=== COMPLEJIDAD ===
+  Tiempo:  O(n)   cada puntero avanza a lo mucho n veces
+  Espacio: O(n)   por el replace de comprobación; O(1) si se compara al vuelo
+
+=== TRAMPAS ===
+  - Terminar sin verificar que AMBOS punteros llegaron al final: "LR" contra
+    "L" pasa el resto de comprobaciones.
+  - Invertir las desigualdades. Regla: 'L' mira a la izquierda, así que en
+    start tiene que estar más a la derecha (o igual) que en target.
+  - Comparar las cadenas completas incluyendo los huecos.
 """
 
 def canChange(start: str, target: str) -> bool:
-    """
-    MOVE PIECES TO OBTAIN A STRING (LeetCode)
-
-    Reglas:
-      - 'L' solo se mueve a la izquierda si hay '_'.
-      - 'R' solo se mueve a la derecha si hay '_'.
-      - 'L' y 'R' no pueden saltarse entre sí.
-    
-    Estrategia:
-      1. Verificar que 'start' y 'target' tengan los mismos caracteres L y R en el mismo orden (ignorando '_').
-         Si no, es imposible porque no pueden saltarse.
-      2. Verificar posiciones relativas:
-         - Si encontramos una 'L', en 'start' debe estar a la derecha (o igual) que en 'target' (porque solo se mueve a izquierda).
-         - Si encontramos una 'R', en 'start' debe estar a la izquierda (o igual) que en 'target' (porque solo se mueve a derecha).
-    """
+    """Dos punteros sobre las piezas, saltando huecos. Ver el encabezado del archivo."""
     if start.replace('_', '') != target.replace('_', ''):
         return False
         

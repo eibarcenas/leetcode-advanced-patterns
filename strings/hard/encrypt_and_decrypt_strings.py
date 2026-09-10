@@ -1,34 +1,70 @@
 """
 LeetCode: Encrypt and Decrypt Strings
-Difficulty: Hard
-Category: Design / HashMap
+Dificultad: Hard
+Patrón: Diseño de estructura, precálculo del lado acotado
 Link: https://leetcode.com/problems/encrypt-and-decrypt-strings/
+Doc: docs/patrones/hash-y-diseno.md
 
-Approach:
-- Encryption is direct mapping: char -> str.
-- Decryption is ambiguous: one cyphertext can map to multiple original strings.
-- Instead of "decrypting" fully (expensive backtracking), we only care about valid words in dictionary.
-- Pre-encrypt all dictionary words and store the counts of their encrypted forms.
-- decrypt() simply returns the count from the hashmap.
+=== ENUNCIADO ===
+  encrypt(w) sustituye cada letra por su cadena de 2 caracteres; si alguna
+  letra no tiene clave, devuelve "".
+  decrypt(s) devuelve CUÁNTAS palabras del diccionario se cifran como s.
 
-Time Complexity: Init: O(D * L), Encrypt: O(L), Decrypt: O(1) or O(L) for hashing key.
-Space Complexity: O(D * L)
+=== CUÁNDO RECONOCERLO ===
+  - El enunciado pide una clase con garantías por método, no una función.
+  - La pregunta real: ¿qué se precalcula en el constructor?
+
+=== IDEA ===
+  La codificación NO es inyectiva: dos letras distintas pueden dar la misma
+  pareja. Descifrar carácter por carácter es exponencial.
+
+  El giro: no descifres, cifra. El diccionario es finito y se conoce en el
+  constructor. Cifra cada palabra una vez, cuenta cuántas dan cada resultado,
+  y decrypt se vuelve una consulta a un diccionario.
+
+=== TRAZA ===
+    keys   = ['a', 'b', 'c', 'd']
+    values = ['ei','zf','ei','am']
+               ^         ^
+               'a' y 'c' cifran IGUAL
+
+    encrypt("abcd") = "ei" + "zf" + "ei" + "am" = "eizfeiam"
+
+    Descifrar a la fuerza sería:
+
+      "eizfeiam"  ->  ei | zf | ei | am
+                      ^       ^
+                    {a,c}   {a,c}      2 x 1 x 2 x 1 = 4 combinaciones
+                                       con 100 pares serían 2^100
+
+    Precalculando en el constructor, con dictionary = ["abcd", "acbd", "abad"]:
+
+      cifrar("abcd") = "eizfeiam"        conteo["eizfeiam"] = 1
+      cifrar("acbd") = "eieizfam"        conteo["eieizfam"] = 1
+      cifrar("abad") = "eizfeiam"        conteo["eizfeiam"] = 2
+
+      decrypt("eizfeiam") -> 2           en O(longitud de la cadena)
+
+  El caso borde que hunde las soluciones incompletas:
+
+    keys = ['a'],  dictionary = ["ab"]
+    cifrar("ab") -> la 'b' no tiene clave -> "" -> la palabra NO se cuenta
+
+=== COMPLEJIDAD ===
+  Constructor: O(suma de longitudes del diccionario)
+  encrypt:     O(longitud de la palabra)
+  decrypt:     O(longitud de la cadena)   la consulta al diccionario
+  Espacio:     O(suma de longitudes cifradas)
+
+=== TRAMPAS ===
+  - Intentar invertir el cifrado. Es la trampa central del problema.
+  - Contar palabras del diccionario que no se pueden cifrar.
+  - Suponer que decrypt(encrypt(w)) es siempre 1: puede ser 0 si w no está en
+    el diccionario, o mayor si varias palabras colisionan.
 """
 
 class Encrypter:
-    """
-    ENCRYPT AND DECRYPT STRINGS (LeetCode)
-
-    Objetivo:
-      - Encriptar strings usando mapping de char -> string.
-      - Decriptar strings contando cuántas palabras del diccionario generarían ese cyphertext.
-
-    Estrategia Optimizada:
-      - NO intentes revertir el proceso de encriptación carácter por carácter (genera demasiadas combinaciones).
-      - En cambio, preprocesa el DICCIONARIO.
-      - Encripta todas las palabras permitidas del diccionario y cuenta cuántas veces resulta cada string encriptado.
-      - decrypt(encrypted_str) solo busca en ese mapa de frecuencias.
-    """
+    """Precalcular el lado acotado: cifrar el diccionario. Ver el encabezado."""
 
     def __init__(self, keys: list[str], values: list[str], dictionary: list[str]):
         # Mapa para encriptar: 'a' -> "ei"

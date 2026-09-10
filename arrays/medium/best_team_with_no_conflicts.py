@@ -1,37 +1,67 @@
 """
 LeetCode: Best Team With No Conflicts
-Difficulty: Medium
-Category: Arrays / DP
+Dificultad: Medium
+Patrón: Ordenar para convertirlo en LIS con pesos
 Link: https://leetcode.com/problems/best-team-with-no-conflicts/
+Doc: docs/patrones/dp-subsecuencias.md
 
-Approach:
-- Sort players by age, then score
-- Apply LIS-style DP
-- dp[i] = max score ending at player i
+=== ENUNCIADO ===
+  Cada jugador tiene edad y puntaje. Hay conflicto si un jugador MÁS JOVEN
+  tiene puntaje ESTRICTAMENTE MAYOR que uno más viejo del mismo equipo.
+  Elige el equipo sin conflictos con la mayor suma de puntajes.
 
-Time Complexity: O(n^2)
-Space Complexity: O(n)
+=== CUÁNDO RECONOCERLO ===
+  - Restricción entre pares de elementos con dos atributos.
+  - Ordenar por uno de los atributos convierte la restricción cruzada en una
+    restricción de orden, y entonces es una LIS.
+
+=== IDEA ===
+  1. Ordenar por (edad, puntaje) ascendente.
+     Después de ordenar, si j viene antes que i, la edad de j no es mayor.
+     El único conflicto que puede quedar es de puntaje.
+  2. dp[i] = mejor suma de un equipo válido que TERMINA en el jugador i
+     dp[i] = puntaje[i] + max(dp[j]) sobre j < i con puntaje[j] <= puntaje[i]
+  3. Respuesta = max(dp).
+
+=== TRAZA ===
+    scores = [4, 5, 6, 5],  ages = [2, 1, 2, 1]
+
+    pares (edad, puntaje) ordenados:
+       (1,5)  (1,5)  (2,4)  (2,6)
+         0      1      2      3
+
+    i=0  (1,5)   dp[0] = 5
+    i=1  (1,5)   j=0: 5 <= 5    dp[1] = 5 + 5 = 10
+    i=2  (2,4)   j=0: 5 <= 4 no
+                 j=1: 5 <= 4 no   dp[2] = 4
+    i=3  (2,6)   j=0: 5 <= 6     5 + 6 = 11
+                 j=1: 5 <= 6     10 + 6 = 16
+                 j=2: 4 <= 6     4 + 6 = 10
+                                  dp[3] = 16
+
+    respuesta = 16
+
+  Por qué el desempate del ordenamiento importa:
+
+    misma edad, puntajes 9 y 2
+      orden (30,9) (30,2)  ->  9 <= 2 es falso: se descartan entre sí
+      orden (30,2) (30,9)  ->  2 <= 9: van juntos, que es lo correcto
+                               (misma edad nunca es conflicto)
+
+=== COMPLEJIDAD ===
+  Tiempo:  O(n^2) tras un O(n log n) de ordenamiento
+  Espacio: O(n)
+
+=== TRAMPAS ===
+  - Ordenar solo por edad y dejar el desempate al azar.
+  - Usar < en vez de <= al comparar puntajes: dos jugadores con el mismo
+    puntaje nunca están en conflicto.
+  - Devolver dp[n-1] en vez de max(dp).
 """
 
 
 def bestTeamScore(scores, ages):
-    """
-    BEST TEAM WITH NO CONFLICTS (LeetCode)
-
-    Tenemos jugadores con (edad, puntos).
-    Regla (sin conflictos):
-      - Si alguien es más joven que otro en el equipo,
-        entonces su puntaje NO puede ser mayor que el del mayor.
-    Objetivo:
-      - Elegir un subconjunto (equipo) que cumpla la regla y maximice la suma de puntos.
-
-    Idea sencilla:
-      1) Ordenamos por edad (y luego por puntos) para que, al recorrer de izquierda a derecha,
-         las edades ya no causen conflicto.
-      2) Después solo cuidamos que los puntos NO disminuyan cuando vamos armando el equipo.
-      3) Usamos una "memoria" por cada jugador i:
-         mem[i] = mejor suma de puntos posible si el jugador i es el ÚLTIMO del equipo.
-    """
+    """Ordenar por edad y luego LIS con pesos. Ver el encabezado del archivo."""
 
     # 1) Unimos edades y puntos en pares (edad, puntos)
     #    zip(ages, scores) crea tuplas: (edad0, puntos0), (edad1, puntos1), ...

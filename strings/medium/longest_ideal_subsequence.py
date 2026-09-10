@@ -1,36 +1,63 @@
 """
 LeetCode: Longest Ideal Subsequence
-Difficulty: Medium
-Category: Strings / DP
+Dificultad: Medium
+Patrón: DP de subsecuencias con estado comprimido
 Link: https://leetcode.com/problems/longest-ideal-subsequence/
+Doc: docs/patrones/dp-subsecuencias.md
 
-Approach:
-- DP state: dp[c] = longest ideal subsequence ending with char 'c'.
-- Iterate through string. For current char 'curr', update dp[curr].
-- dp[curr] = max(dp[prev] for prev in valid_range) + 1.
-- Valid range is [curr - k, curr + k].
+=== ENUNCIADO ===
+  Una subsecuencia es ideal si letras adyacentes difieren en a lo sumo k
+  posiciones del abecedario. Devuelve la longitud de la más larga.
 
-Time Complexity: O(N * 26)
-Space Complexity: O(26) -> O(1)
+    s = "acfgbd", k = 2  ->  4   ("acbd")
+
+=== CUÁNDO RECONOCERLO ===
+  - La palabra "subsecuencia": se pueden saltar caracteres.
+  - La compatibilidad depende del VALOR (la letra), no de la posición.
+  - El alfabeto está acotado: 26. Esa cota es la invitación a comprimir.
+
+=== IDEA ===
+  El molde de siempre es dp[i] = "la mejor que termina en el índice i", O(n^2).
+  Aquí no hace falta el índice: dos posiciones con la misma letra son
+  intercambiables, así que basta con dp[letra].
+
+    mejor[c] = longitud de la mejor subsecuencia ideal que termina en la letra c
+
+  Por cada letra x de s:  mejor[x] = 1 + max(mejor[c]) para c en [x-k, x+k]
+
+=== TRAZA ===
+    s = "acfgbd",  k = 2
+
+    abecedario:   a  b  c  d  e  f  g ...
+    índice:       0  1  2  3  4  5  6
+
+    'a' (0)  rango [0,2]   max = 0     mejor[a] = 1
+    'c' (2)  rango [0,4]   max = 1     mejor[c] = 2      (a c)
+    'f' (5)  rango [3,7]   max = 0     mejor[f] = 1
+    'g' (6)  rango [4,8]   max = 1     mejor[g] = 2      (f g)
+    'b' (1)  rango [0,3]   max = 2     mejor[b] = 3      (a c b)
+    'd' (3)  rango [1,5]   max = 3     mejor[d] = 4      (a c b d)
+
+    respuesta = max(mejor) = 4
+
+  La ventana sobre el abecedario, no sobre la cadena:
+
+      a  b  c  d  e  f  g  h ...
+            [  ^  ]
+               x = 'd', k = 1    solo se consultan 2k+1 letras
+
+=== COMPLEJIDAD ===
+  Tiempo:  O(n * 26)  frente al O(n^2) del molde con índices
+  Espacio: O(26) = O(1)
+
+=== TRAMPAS ===
+  - Recortar el rango a [0, 25]. Con 'a' y k = 5 el límite inferior es -5.
+  - k = 0 no significa "cualquier letra": significa solo la misma letra.
+  - Devolver mejor[última letra] en vez de max(mejor).
 """
 
 def longestIdealString(s: str, k: int) -> int:
-    """
-    LONGEST IDEAL SUBSEQUENCE (LeetCode)
-
-    Definición:
-      - Una subsucesión es ideal si la diferencia absoluta en el orden alfabético
-        de cada par de caracteres adyacentes <= k.
-
-    Estrategia DP:
-      - dp[i] guardará el largo de la subsucesión ideal más larga que termina
-        con la letra que corresponde al índice i (0='a', 25='z').
-      - Al leer un caracter 'c' del string:
-        - Miramos en dp qué longitudes tenemos para caracteres 'prev'
-          tales que abs(ord(c) - ord(prev)) <= k.
-        - Tomamos el máximo de esos y le sumamos 1 (agregamos 'c').
-      - Actualizamos dp[c].
-    """
+    """DP indexada por letra, no por posición. Ver el encabezado del archivo."""
     dp = [0] * 26
     
     for char in s:
