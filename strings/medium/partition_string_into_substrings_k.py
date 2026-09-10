@@ -1,34 +1,67 @@
 """
 LeetCode: Partition String Into Substrings With Values at Most K
-Difficulty: Medium
-Category: Strings / DP / Greedy
+Dificultad: Medium
+Patrón: Greedy que sustituye a la DP
 Link: https://leetcode.com/problems/partition-string-into-substrings-with-values-at-most-k/
+Doc: docs/patrones/dp-lineal.md
 
-Approach:
-- We want minimum partition.
-- Greedy approach: always try to take the longest possible substring starting from current position that is <= k.
-- If we can't take even 1 digit (greater than k or creates leading zero constraint if applicable), return -1.
-- Note: Leading zeros are usually not allowed or handled specifically. If value > k, fail.
-- DP is more robust, but Greedy works here because taking more now leaves fewer chars, never hurting optimality for simple "count".
+=== ENUNCIADO ===
+  s es una cadena de dígitos. Pártela en el menor número de trozos tal que el
+  valor numérico de cada trozo sea a lo sumo k. Si es imposible, devuelve -1.
 
-Time Complexity: O(N)
-Space Complexity: O(1)
+=== CUÁNDO RECONOCERLO ===
+  - "mínimo número de trozos": suena a DP de prefijos, y la DP funciona.
+  - Pero alargar un trozo por la izquierda solo puede aumentar su valor,
+    nunca bajarlo. Esa monotonía es la licencia para usar greedy.
+
+=== IDEA ===
+  Recorrer de izquierda a derecha acumulando dígitos mientras el valor quepa
+  en k. Cuando el siguiente dígito lo desborde, cortar ahí y empezar de nuevo.
+  Si un solo dígito ya supera k, no hay partición posible: -1.
+
+=== TRAZA ===
+    s = "165462",  k = 60
+
+    1 6 5 4 6 2
+    ^
+    "1"   = 1    <= 60   sigo
+    "16"  = 16   <= 60   sigo
+    "165" = 165  > 60    CORTO antes del 5      trozo "16"
+        ^
+        "5"   = 5    ok
+        "54"  = 54   ok
+        "546" = 546  > 60  CORTO                trozo "54"
+            ^
+            "6"  = 6   ok
+            "62" = 62  > 60  CORTO              trozo "6"
+               ^
+               "2" ok                           trozo "2"
+
+    16 | 54 | 6 | 2   ->  4 trozos
+
+  El caso imposible:
+
+    s = "238182", k = 5
+    el dígito '8' solo ya vale 8 > 5  ->  -1
+
+  Por qué el greedy es correcto:
+
+    si "654" > k, entonces "1654" > k también.
+    Cortar antes nunca abre una posibilidad que cortar tarde cierre.
+
+=== COMPLEJIDAD ===
+  Tiempo:  O(n)
+  Espacio: O(1)
+
+=== TRAMPAS ===
+  - Detectar el -1. Con k >= 9 nunca ocurre; con k < 9 hay que revisar dígitos.
+  - Acumular el valor con current*10 + dígito en vez de rebanar y convertir:
+    la rebanada es más lenta y con cadenas largas desborda la intuición.
+  - Los ceros a la izquierda: "0000" con k = 1 es un solo trozo, no cuatro.
 """
 
 def minimumPartition(s: str, k: int) -> int:
-    """
-    PARTITION STRING INTO SUBSTRINGS WITH VALUES AT MOST K (LeetCode)
-
-    Objetivo:
-      - Partir el string de dígitos en el menor número de substrings
-        tal que el valor numérico de cada uno sea <= k.
-
-    Estrategia Greedy:
-      - Ir recorriendo el string y acumular dígitos en un número actual.
-      - Si agregar el siguiente dígito hace que se pase de k, entonces
-        cortamos ahí (es un partition) y empezamos uno nuevo con ese dígito.
-      - Caso borde: si un solo dígito ya es mayor que k, es imposible -> return -1.
-    """
+    """Greedy: cortar lo más tarde posible. Ver el encabezado del archivo."""
     if k < 9:
         # Check rápido: si algún dígito es > k, fail
         for char in s:

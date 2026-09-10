@@ -1,39 +1,71 @@
 """
 LeetCode: Maximum Number of Non-overlapping Palindrome Substrings
-Difficulty: Hard
-Category: Strings / DP
+Dificultad: Hard
+Patrón: DP sobre prefijos + acotar el espacio de decisiones
 Link: https://leetcode.com/problems/maximum-number-of-non-overlapping-palindrome-substrings/
+Doc: docs/patrones/dp-lineal.md
 
-Approach:
-- We need palindromes of length >= k.
-- Precompute or check palindromes on the fly using center expansion.
-- DP[i] = max count using s[0...i-1].
-- Transitions:
-  - Skip char i: dp[i] = dp[i-1]
-  - Pick palindrome ending at i: check if s[j:i] is palindrome (len >= k). dp[i] = max(dp[i], dp[j] + 1).
-- Optimization: Only need to check palindromes of length k and k+1. Any longer palindrome contains a smaller one? Yes, usually.
-  (Actually, if we just check lengths k and k+1 ending at i, it's sufficient for greedy/DP logic to maximize count).
+=== ENUNCIADO ===
+  Elige el mayor número posible de subcadenas de s que sean palíndromos, de
+  longitud al menos k, y que no se solapen entre sí.
 
-Time Complexity: O(N*K)
-Space Complexity: O(N)
+    s = "abaccdbbd", k = 3  ->  2   ("aba" y "dbbd")
+
+=== CUÁNDO RECONOCERLO ===
+  - "máximo número de trozos que no se solapan": DP de prefijos.
+  - "al menos k": la clave está en darse cuenta de que más largo nunca ayuda.
+
+=== IDEA ===
+  Observación que hace el problema tratable: si un palíndromo de longitud L > k+1
+  sirve, quitarle una letra de cada extremo deja otro palíndromo, más corto, que
+  también sirve y deja más espacio libre a la derecha. Por lo tanto basta con
+  probar longitudes k y k+1 (dos, por la paridad).
+
+    dp[i] = máximo de palíndromos usando los primeros i caracteres
+    dp[i] = max( dp[i-1],
+                 dp[i-k]   + 1  si s[i-k:i]   es palíndromo,
+                 dp[i-k-1] + 1  si s[i-k-1:i] es palíndromo )
+
+=== TRAZA ===
+    s = "abaccdbbd",  k = 3
+
+    índice   0 1 2 3 4 5 6 7 8
+    letra    a b a c c d b b d
+
+    i=3   s[0:3] = "aba"   palíndromo    dp[3] = dp[0] + 1 = 1
+    i=4   s[1:4] = "bac"   no
+          s[0:4] = "abac"  no            dp[4] = dp[3] = 1
+    ...
+    i=9   s[6:9] = "bbd"   no
+          s[5:9] = "dbbd"  palíndromo    dp[9] = dp[5] + 1 = 2
+
+    respuesta: dp[9] = 2      ->   "aba" [0..2] y "dbbd" [5..8]
+
+  Por qué también hay que probar k+1:
+
+    "dbbd" mide 4, no 3. Los palíndromos de centro par tienen longitud par,
+    así que con k = 3 el primero que alcanza el mínimo mide 4.
+    Probar solo k = 3 se pierde esta solución.
+
+  Por qué no hace falta probar k+2 o más:
+
+    [ x P P P P x ]   si esto es palíndromo de longitud k+2
+      ^         ^     quitar los extremos deja
+        [ P P P P ]   otro palíndromo, de longitud k, que cabe igual
+                      y libera dos posiciones a la derecha
+
+=== COMPLEJIDAD ===
+  Tiempo:  O(n * k)   dos comprobaciones de palíndromo por posición
+  Espacio: O(n)
+
+=== TRAMPAS ===
+  - Probar solo la longitud k y perder los palíndromos de paridad contraria.
+  - Solapar: dp[i-k] ya excluye lo que ocupa el palíndromo elegido.
+  - k mayor que la longitud de s: la respuesta es 0, no un error de índice.
 """
 
 def maxPalindromes(s: str, k: int) -> int:
-    """
-    MAXIMUM NUMBER OF NON-OVERLAPPING PALINDROME SUBSTRINGS (LeetCode)
-
-    Objetivo:
-      - Encontrar la mayor cantidad de substrings palíndromos disjuntos de longitud >= k.
-
-    Estrategia e Intuición:
-      - Para maximizar la cantidad, nos conviene tomar los palíndromos MÁS CORTOS posibles (de longitud k o k+1).
-      - No tiene sentido tomar uno de longitud k+2 si con uno de k ya cumplimos y dejamos espacio para más.
-      - DP[i]: máximo número de palíndromos encontrados hasta el índice i.
-      - En cada posición 'i', verificamos si podemos formar un palíndromo que termine en 'i' de longitud:
-        1. k (s[i-k+1 ... i])
-        2. k+1 (s[i-k ... i])
-      - Si es palíndromo, dp[i] = max(dp[i], dp[prev_start] + 1).
-    """
+    """DP probando solo longitudes k y k+1. Ver el encabezado del archivo."""
     n = len(s)
     dp = [0] * (n + 1)
     

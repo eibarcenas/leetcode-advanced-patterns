@@ -1,19 +1,71 @@
 """
 LeetCode: Longest Common Suffix Queries
-Difficulty: Hard
-Category: Trie
+Dificultad: Hard
+Patrón: Trie de sufijos con respuesta precalculada por nodo
 Link: https://leetcode.com/problems/longest-common-suffix-queries/
+Doc: docs/patrones/trie.md
 
-Approach:
-- We need longest common SUFFIX -> Use Trie with reversed words.
-- Each node in Trie should store the index of the best word passing through (or ending at) that node.
-- 'Best' criteria: 1. Longest length (Actually criteria is NOT longest length. Problem asks for longest common suff, AND if multiple, shortest word length, then smallest index).
-  - Let's clarify: query q. Find word w that maximizes length(LCS(q, w)). If tie, min length(w). If tie, min index(w).
-- Trie Node Logic: As we insert, we update each node on the path with the 'best word found so far in this subtree'.
-- Search: match reversed query as deep as possible. The node where we stop has the precomputed answer.
+=== ENUNCIADO ===
+  Para cada consulta, devuelve el índice de la palabra de wordsContainer que
+  comparte con ella el sufijo común más largo. Desempates: primero la palabra
+  más corta; a igual longitud, el índice menor.
 
-Time Complexity: O(TotalChars)
-Space Complexity: O(TotalChars * 26)
+=== CUÁNDO RECONOCERLO ===
+  - Muchas consultas contra muchas palabras, sobre prefijos o sufijos.
+  - El producto consultas x palabras no cabe: hace falta una estructura.
+
+=== IDEA ===
+  Un trie solo entiende prefijos, así que se insertan las palabras AL REVÉS y
+  las consultas también: el problema de sufijos se vuelve uno de prefijos.
+
+  Además, en cada nodo del camino se guarda el índice del mejor candidato visto
+  hasta ahora, aplicando el desempate al insertar. Así responder una consulta
+  es solo bajar por el trie y leer el nodo más profundo alcanzado.
+
+=== TRAZA ===
+    wordsContainer = ["abcd", "bcd", "xbcd"]
+
+    trie de las palabras invertidas ("dcba", "dcb", "dcbx"):
+
+        raíz  [mejor = 1]        <-- sufijo vacío: gana "bcd", la más corta
+          |
+          d   [mejor = 1]
+          |
+          c   [mejor = 1]
+          |
+          b   [mejor = 1]
+         / \
+        a   x
+      (0)  (2)
+
+    consulta "cd"   -> al revés "dc"  -> bajo d, bajo c   -> nodo con mejor = 1
+    consulta "bcd"  -> al revés "dcb" -> bajo d, c, b     -> mejor = 1
+    consulta "xyz"  -> al revés "zyx" -> no hay 'z' en la raíz
+                                      -> me quedo en la raíz -> mejor = 1
+
+    respuesta: [1, 1, 1]
+
+  Por qué invertir convierte sufijos en prefijos:
+
+    "abcd" y "xbcd" comparten el SUFIJO "bcd"
+    "dcba" y "dcbx" comparten el PREFIJO "dcb"      es lo mismo, visto al revés
+
+  El desempate, aplicado en CADA nodo del camino al insertar:
+
+    si el nodo no tiene candidato          -> este
+    si esta palabra es más corta           -> este
+    si mide igual y llegó antes            -> el que ya estaba
+
+=== COMPLEJIDAD ===
+  Tiempo:  O(suma de longitudes del contenedor + suma de longitudes de consultas)
+  Espacio: O(suma de longitudes del contenedor)
+
+=== TRAMPAS ===
+  - Olvidar que la raíz representa el sufijo vacío y necesita candidato. Es la
+    respuesta cuando la consulta no comparte nada, y el bug clásico aquí.
+  - Actualizar el candidato solo en el nodo final del camino.
+  - Invertir el orden del desempate: primero longitud, después índice.
+  - Insertar las palabras al derecho.
 """
 
 class TrieNode:
@@ -22,22 +74,7 @@ class TrieNode:
         self.idx = -1  # Índice de la "mejor" palabra en este subárbol
 
 def stringIndices(wordsContainer: list[str], wordsQuery: list[str]) -> list[int]:
-    """
-    LONGEST COMMON SUFFIX QUERIES (LeetCode)
-
-    Objetivo:
-      - Para cada query, buscar en wordsContainer la palabra que comparta el sufijo más largo.
-      - Desempates: 1) Menor longitud de palabra. 2) Menor índice original.
-
-    Estrategia Trie Inverso:
-      1. Insertar palabras al revés en un Trie.
-      2. En cada nodo del Trie, guardamos el índice de la "mejor" palabra que pasa por ahí.
-         - Al insertar una palabra 'w' en índice 'current_idx', en cada paso comparamos con el 'best_idx' guardado en el nodo:
-           - Si len(wordsContainer[current_idx]) < len(wordsContainer[best_idx]) -> actualizamos.
-           - Si len es igual, pero current_idx < best_idx -> actualizamos.
-      3. Para responder query: buscar la palabra invertida en el Trie. Llegar lo más profundo posible.
-         El 'idx' en el último nodo alcanzado es la respuesta.
-    """
+    """Trie de palabras invertidas con el mejor candidato por nodo. Ver el encabezado."""
     
     root = TrieNode()
     

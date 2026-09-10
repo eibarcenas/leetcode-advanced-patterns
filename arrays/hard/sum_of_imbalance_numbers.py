@@ -1,40 +1,72 @@
 """
 LeetCode: Sum of Imbalance Numbers of All Subarrays
-Difficulty: Hard
-Category: Arrays / Math
+Dificultad: Hard
+Patrón: Mantener un invariante al expandir, en vez de recalcular
 Link: https://leetcode.com/problems/sum-of-imbalance-numbers-of-all-subarrays/
+Doc: docs/patrones/hash-y-diseno.md
 
-Approach:
-- Imbalance: number of gaps > 1 in sorted subarray.
-- Instead of sorting every subarray, iter O(N^2).
-- Maintain a set/visited array to count gaps dynamically as we expand the subarray.
-- Optimization: Contribution technique can be O(N), but O(N^2) is simpler and acceptable for N=1000.
+=== ENUNCIADO ===
+  El "desbalance" de un arreglo es, tras ordenarlo, cuántos pares de vecinos
+  se llevan más de 1. Devuelve la suma del desbalance de TODOS los subarreglos.
 
-Time Complexity: O(N^2)
-Space Complexity: O(N)
+    [2,3,1,4]  ->  3
+
+=== CUÁNDO RECONOCERLO ===
+  - "de todos los subarreglos": O(n^2) subarreglos, así que cada uno debe
+    costar O(1) amortizado.
+  - Ordenar cada subarreglo sería O(n^3 log n): descartado de entrada.
+
+=== IDEA ===
+  El desbalance no necesita el arreglo ordenado: es el número de "bloques" de
+  valores consecutivos presentes, menos uno.
+
+    valores presentes {1,2,4,5,9}   bloques: [1,2] [4,5] [9]   ->  3 - 1 = 2
+
+  Fijar el inicio i y expandir el final j. Al insertar un valor nuevo x:
+
+    +1   x abre un bloque nuevo
+    -1   si x-1 ya estaba: se pega al bloque de abajo
+    -1   si x+1 ya estaba: se pega al de arriba (y fusiona los dos)
+
+  Un valor repetido no cambia nada: ya estaba.
+
+=== TRAZA ===
+    nums = [1, 3, 3, 3, 5],  inicio i = 0
+
+    j=1  llega 3   nuevo: +1
+                   2 no está, 4 no está
+                   desbalance = 1        {1,3}      total = 1
+    j=2  llega 3   repetido, sin cambio
+                   desbalance = 1        {1,3}      total = 2
+    j=3  llega 3   repetido
+                   desbalance = 1        {1,3}      total = 3
+    j=4  llega 5   nuevo: +1
+                   4 no está, 6 no está
+                   desbalance = 2        {1,3,5}    total = 5
+
+    ... y así para i = 1, 2, 3, 4.   Suma final = 8
+
+  El efecto de fusión, que es lo que hay que ver:
+
+    presentes {1, 3}      bloques [1] [3]        desbalance 1
+    llega el 2:
+      +1 por abrir bloque
+      -1 porque está el 1
+      -1 porque está el 3
+    presentes {1,2,3}     bloques [1,2,3]        desbalance 0
+
+=== COMPLEJIDAD ===
+  Tiempo:  O(n^2)   n inicios por n expansiones, cada paso O(1)
+  Espacio: O(n)     el conjunto de valores presentes
+
+=== TRAMPAS ===
+  - Contar los repetidos: solo los valores nuevos mueven el desbalance.
+  - Sumar el desbalance del subarreglo de un solo elemento (siempre es 0).
+  - Reiniciar el conjunto al cambiar de i, y olvidar meter nums[i] en él.
 """
 
 def sumImbalanceNumbers(nums: list[int]) -> int:
-    """
-    SUM OF IMBALANCE NUMBERS OF ALL SUBARRAYS (LeetCode)
-
-    Definición de 'imbalance':
-      - En un subarray ordenado s arr[0] <= arr[1] <= ... <= arr[k],
-      - El imbalance es la cantidad de índices i tal que arr[i+1] - arr[i] > 1.
-      - Básicamente, cuenta cuántos "huecos" hay en la secuencia de números presentes.
-
-    Estrategia O(N^2):
-      - Fijar el inicio del subarray en 'i'.
-      - Expandir el final 'j' de i a n-1.
-      - Mantener un registro de los números presentes en el rango [i, j].
-      - Al agregar un número nuevo 'x':
-        - Si 'x' ya estaba, el imbalance no cambia (o requiere cuidado si contamos repeticiones, pero la definición se basa en valores únicos ordenados).
-        - Si 'x' es nuevo:
-          - Aumenta el imbalance en 1 (crea un nuevo "bloque").
-          - Si 'x-1' existe, conectamos con el bloque inferior -> disminuye imbalance en 1.
-          - Si 'x+1' existe, conectamos con el bloque superior -> disminuye imbalance en 1.
-      - Sumar el imbalance actual al total.
-    """
+    """Mantener el desbalance al insertar, sin reordenar. Ver el encabezado."""
     n = len(nums)
     total_imbalance = 0
     
